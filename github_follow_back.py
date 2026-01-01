@@ -15,7 +15,7 @@ def die(msg: str, code: int = 1):
 def get_token() -> str:
     token = os.getenv("GITHUB_TOKEN")
     if not token:
-        die("Brak zmiennej środowiskowej GITHUB_TOKEN (ustaw token PAT z uprawnieniem user:follow).")
+        die("Missing GITHUB_TOKEN environment variable (set PAT token with user:follow permission).")
     return token
 
 def gh_session(token: str) -> requests.Session:
@@ -31,7 +31,7 @@ def gh_session(token: str) -> requests.Session:
 def get_authenticated_user(s: requests.Session) -> str:
     r = s.get(f"{API}/user")
     if r.status_code != 200:
-        die(f"Nie udało się pobrać użytkownika: {r.status_code} {r.text}")
+        die(f"Failed to fetch user: {r.status_code} {r.text}")
     return r.json()["login"]
 
 def paged_get(s: requests.Session, url: str) -> list:
@@ -42,7 +42,7 @@ def paged_get(s: requests.Session, url: str) -> list:
         if r.status_code != 200:
             die(f"Request failed {r.status_code}: {r.text}")
         out.extend(r.json())
-        # parsowanie nagłówka Link
+        # parse Link header
         next_url = None
         link = r.headers.get("Link", "")
         if link:
@@ -67,42 +67,42 @@ def follow_user(s: requests.Session, username: str) -> Tuple[bool, Optional[str]
     return False, f"{r.status_code} {r.text}"
 
 def main():
-    parser = argparse.ArgumentParser(description="Follow back na GitHubie (obserwuj tych, którzy obserwują Ciebie).")
-    parser.add_argument("--dry-run", action="store_true", help="Pokaż tylko kogo bym followował, bez akcji.")
+    parser = argparse.ArgumentParser(description="Follow back on GitHub (follow those who follow you).")
+    parser.add_argument("--dry-run", action="store_true", help="Show only who would be followed, without action.")
     parser.add_argument("--exclude", nargs="*", default=[],
-                        help="Lista loginów do pominięcia (spacja rozdzielana).")
+                        help="List of usernames to skip (space-separated).")
     parser.add_argument("--sleep", type=float, default=0.3,
-                        help="Opóźnienie między requestami (s). Domyślnie 0.3.")
+                        help="Delay between requests (s). Default 0.3.")
     args = parser.parse_args()
 
     token = get_token()
     s = gh_session(token)
     me = get_authenticated_user(s)
-    print(f"[i] Zalogowano jako: {me}")
+    print(f"[i] Logged in as: {me}")
 
     following, followers = get_following_and_followers(s, me)
-    print(f"[i] Obserwujesz: {len(following)} | Obserwują Cię: {len(followers)}")
+    print(f"[i] You follow: {len(following)} | Follow you: {len(followers)}")
 
     to_follow = sorted(followers - following)
     if args.exclude:
         excl = {e.lstrip("@") for e in args.exclude}
         before = len(to_follow)
         to_follow = sorted({u for u in to_follow if u not in excl})
-        print(f"[i] Pominąłem {before - len(to_follow)} kont(a) (exclude).")
+        print(f"[i] Excluded {before - len(to_follow)} account(s) (exclude).")
 
     if not to_follow:
-        print("[i] Nie ma nikogo nowego do followowania.")
+        print("[i] No one new to follow.")
         return
 
-    print(f"[i] Kandydaci do follow: {len(to_follow)}")
+    print(f"[i] Candidates to follow: {len(to_follow)}")
     for u in to_follow:
         print(f" - {u}")
 
     if args.dry_run:
-        print("\n[dry-run] Nie wykonano żadnych zmian.")
+        print("\n[dry-run] No changes made.")
         return
 
-    print("\n[!] Rozpoczynam follow…")
+    print("\n[!] Starting follow...")
     ok = 0
     fail = 0
     for u in to_follow:
@@ -115,7 +115,7 @@ def main():
             print(f"[fail] {u}: {err}")
         time.sleep(args.sleep)
 
-    print(f"\n[sum] Udało się: {ok} | Błędy: {fail}")
+    print(f"\n[sum] Successful: {ok} | Errors: {fail}")
 
 if __name__ == "__main__":
     main()

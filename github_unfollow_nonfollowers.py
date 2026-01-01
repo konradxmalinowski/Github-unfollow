@@ -15,7 +15,7 @@ def die(msg: str, code: int = 1):
 def get_token() -> str:
     token = os.getenv("GITHUB_TOKEN")
     if not token:
-        die("Brak zmiennej środowiskowej GITHUB_TOKEN z tokenem PAT (wymagane scope: user:follow).")
+        die("Missing GITHUB_TOKEN environment variable with PAT token (required scope: user:follow).")
     return token
 
 def gh_session(token: str) -> requests.Session:
@@ -31,7 +31,7 @@ def gh_session(token: str) -> requests.Session:
 def get_authenticated_user(s: requests.Session) -> str:
     r = s.get(f"{API}/user")
     if r.status_code != 200:
-        die(f"Nie udało się pobrać informacji o zalogowanym użytkowniku: {r.status_code} {r.text}")
+        die(f"Failed to fetch authenticated user information: {r.status_code} {r.text}")
     return r.json()["login"]
 
 def paged_get(s: requests.Session, url: str) -> list:
@@ -42,7 +42,7 @@ def paged_get(s: requests.Session, url: str) -> list:
         if r.status_code != 200:
             die(f"Request failed {r.status_code}: {r.text}")
         out.extend(r.json())
-        # parsowanie Link header
+        # parse Link header
         next_url = None
         link = r.headers.get("Link", "")
         if link:
@@ -68,43 +68,43 @@ def unfollow_user(s: requests.Session, username: str) -> Tuple[bool, Optional[st
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Unfollow na GitHubie tych, którzy Ciebie nie obserwują."
+        description="Unfollow on GitHub those who don't follow you back."
     )
-    parser.add_argument("--dry-run", action="store_true", help="Tylko pokaż kogo bym odfollowował.")
+    parser.add_argument("--dry-run", action="store_true", help="Only show who would be unfollowed.")
     parser.add_argument("--exclude", nargs="*", default=[],
-                        help="Lista loginów do pominięcia (spacja rozdzielana).")
+                        help="List of usernames to skip (space-separated).")
     parser.add_argument("--sleep", type=float, default=0.3,
-                        help="Opóźnienie (sekundy) między requestami DELETE (domyślnie 0.3).")
+                        help="Delay (seconds) between DELETE requests (default 0.3).")
     args = parser.parse_args()
 
     token = get_token()
     s = gh_session(token)
     me = get_authenticated_user(s)
-    print(f"[i] Zalogowano jako: {me}")
+    print(f"[i] Logged in as: {me}")
 
     following, followers = get_following_and_followers(s, me)
-    print(f"[i] Obserwujesz: {len(following)} | Obserwują Cię: {len(followers)}")
+    print(f"[i] You follow: {len(following)} | Follow you: {len(followers)}")
 
     nonfollowers = sorted(following - followers)
     if args.exclude:
         excl = {e.lstrip("@") for e in args.exclude}
         before = len(nonfollowers)
         nonfollowers = sorted({u for u in nonfollowers if u not in excl})
-        print(f"[i] Pominąłem {before - len(nonfollowers)} kont(a) (exclude).")
+        print(f"[i] Excluded {before - len(nonfollowers)} account(s) (exclude).")
 
     if not nonfollowers:
-        print("[i] Wszyscy, których obserwujesz, obserwują Cię z powrotem. Nic do zrobienia.")
+        print("[i] Everyone you follow follows you back. Nothing to do.")
         return
 
-    print(f"[i] Kandydaci do unfollow: {len(nonfollowers)}")
+    print(f"[i] Candidates to unfollow: {len(nonfollowers)}")
     for u in nonfollowers:
         print(f" - {u}")
 
     if args.dry_run:
-        print("\n[dry-run] Nie wykonano żadnych zmian.")
+        print("\n[dry-run] No changes made.")
         return
 
-    print("\n[!] Rozpoczynam unfollow…")
+    print("\n[!] Starting unfollow...")
     ok = 0
     fail = 0
     for u in nonfollowers:
@@ -117,7 +117,7 @@ def main():
             print(f"[fail] {u}: {err}")
         time.sleep(args.sleep)
 
-    print(f"\n[sum] Udało się: {ok} | Błędy: {fail}")
+    print(f"\n[sum] Successful: {ok} | Errors: {fail}")
 
 if __name__ == "__main__":
     main()
