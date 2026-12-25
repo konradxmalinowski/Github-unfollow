@@ -5,7 +5,7 @@
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="License MIT">
 </p>
 <p align="center">
-  Two focused CLI scripts for auditing and synchronizing GitHub follow relationships — unfollow non-followers and follow back new followers, with dry-run preview and exclusion lists.
+  Two focused CLI scripts for auditing and synchronizing GitHub follow relationships, unfollow non-followers and follow back new followers, with dry-run preview and exclusion lists.
 </p>
 
 ---
@@ -108,7 +108,7 @@ set GITHUB_TOKEN=ghp_...
 $env:GITHUB_TOKEN="ghp_..."
 ```
 
-> The token is never read from any file — only from the `GITHUB_TOKEN` environment variable.
+> The token is never read from any file, only from the `GITHUB_TOKEN` environment variable.
 
 ---
 
@@ -117,7 +117,7 @@ $env:GITHUB_TOKEN="ghp_..."
 ### Unfollow non-followers
 
 ```bash
-# Preview — no changes made
+# Preview: no changes made
 python github_unfollow_nonfollowers.py --dry-run
 
 # Execute
@@ -133,7 +133,7 @@ python github_unfollow_nonfollowers.py --sleep 1.0
 ### Follow back
 
 ```bash
-# Preview — no changes made
+# Preview: no changes made
 python github_follow_back.py --dry-run
 
 # Execute
@@ -175,7 +175,7 @@ Both scripts share the same flags:
 
 ## Security
 
-- **Never commit your token** — the scripts read exclusively from the `GITHUB_TOKEN` environment variable; there is no config file to accidentally leak
+- **Never commit your token**: the scripts read exclusively from the `GITHUB_TOKEN` environment variable; there is no config file to accidentally leak
 - `--dry-run` lets you audit every action before it executes
 - The default 0.3 s delay keeps request rates well below GitHub's 5 000 req/hour authenticated limit
 - All requests use the official GitHub REST API v3 with proper `Authorization` headers
@@ -220,7 +220,7 @@ Pull requests are welcome. For significant changes, open an issue first to discu
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE) for the full text.
+MIT, see [`LICENSE`](LICENSE) for the full text.
 
 > Use responsibly and in accordance with [GitHub's Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service). The author is not liable for misuse or account actions taken by GitHub as a result of automated follow/unfollow activity.
 
